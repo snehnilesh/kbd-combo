@@ -5,9 +5,7 @@ import { toPng } from "html-to-image";
 import { Download, RotateCcw, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 function slugify(value: string) {
@@ -19,18 +17,53 @@ function slugify(value: string) {
   );
 }
 
+function WindowsLogo({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 88 88"
+      aria-hidden="true"
+      className={className}
+      fill="currentColor"
+    >
+      <path d="M0 12.4 36.4 7.4v35.2H0V12.4Z" />
+      <path d="M40.6 6.8 88 0v42.6H40.6V6.8Z" />
+      <path d="M0 46.4h36.4v35.2L0 76.6V46.4Z" />
+      <path d="M40.6 46.4H88V88l-47.4-6.8V46.4Z" />
+    </svg>
+  );
+}
+
+function getMetaKeyLabel() {
+  if (typeof navigator === "undefined") return "Meta";
+
+  const nav = navigator as Navigator & {
+    userAgentData?: {
+      platform?: string;
+    };
+  };
+
+  const platform = nav.userAgentData?.platform || nav.platform || "";
+
+  if (/mac|iphone|ipad|ipod/i.test(platform)) return "⌘";
+  if (/win/i.test(platform)) return "Windows";
+
+  return "Meta";
+}
+
 function getKeyName(code: string, key: string): string | null {
+  const metaKey = getMetaKeyLabel();
+
   const codeMap: Record<string, string> = {
-    MetaLeft: "⌘",
-    MetaRight: "⌘",
+    MetaLeft: metaKey,
+    MetaRight: metaKey,
+    OSLeft: "Windows",
+    OSRight: "Windows",
     ControlLeft: "Ctrl",
     ControlRight: "Ctrl",
     AltLeft: "Alt",
     AltRight: "Alt",
     ShiftLeft: "Shift",
     ShiftRight: "Shift",
-    OSLeft: "Win",
-    OSRight: "Win",
     ArrowUp: "↑",
     ArrowDown: "↓",
     ArrowLeft: "←",
@@ -52,7 +85,7 @@ function getKeyName(code: string, key: string): string | null {
 
 function sortKeys(keySet: Set<string>) {
   return Array.from(keySet).sort((a, b) => {
-    const order = ["Ctrl", "⌘", "Win", "Alt", "Shift"];
+    const order = ["Ctrl", "Meta", "⌘", "Windows", "Alt", "Shift"];
     const aIndex = order.indexOf(a);
     const bIndex = order.indexOf(b);
 
@@ -62,6 +95,14 @@ function sortKeys(keySet: Set<string>) {
 
     return a.localeCompare(b);
   });
+}
+
+function KeyContent({ value }: { value: string }) {
+  if (value === "Windows") {
+    return <WindowsLogo className="size-6" />;
+  }
+
+  return value;
 }
 
 function KbdPreview({
@@ -84,7 +125,7 @@ function KbdPreview({
               <span
                 key={`${key}-${index}`}
                 className={cn(
-                  "grid grid-cols-[1fr_auto] items-center gap-3 overflow-hidden transition-all duration-250 ease-out",
+                  "grid grid-cols-[1fr_auto] items-center gap-3 overflow-hidden transition-all duration-200 ease-out",
                   isRemoving && "grid-cols-[0fr_0fr] gap-0 opacity-0",
                 )}
               >
@@ -96,8 +137,8 @@ function KbdPreview({
                   className="group/kbd min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <Kbd className="relative h-14 min-w-14 overflow-hidden rounded-xl border px-4 text-2xl font-semibold tracking-tight transition-colors duration-200 group-hover/kbd:border-destructive/50">
-                    <span className="block transition-all duration-200 group-hover/kbd:scale-95 group-hover/kbd:opacity-0 group-hover/kbd:blur-sm">
-                      {key}
+                    <span className="flex items-center justify-center transition-all duration-200 group-hover/kbd:scale-95 group-hover/kbd:opacity-0 group-hover/kbd:blur-sm">
+                      <KeyContent value={key} />
                     </span>
 
                     <span className="absolute inset-0 flex scale-95 items-center justify-center opacity-0 transition-all duration-200 group-hover/kbd:scale-100 group-hover/kbd:opacity-100">
@@ -137,7 +178,6 @@ function KbdPreview({
 export default function Home() {
   const [keys, setKeys] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
-  const [isFocused, setIsFocused] = useState(true);
   const [removingIndex, setRemovingIndex] = useState<number | null>(null);
 
   const exportRef = useRef<HTMLDivElement>(null);
@@ -155,22 +195,15 @@ export default function Home() {
       setKeys(sortKeys(pressedKeysRef.current));
     };
 
-    const handleFocus = () => {
-      setIsFocused(true);
-    };
-
     const handleBlur = () => {
-      setIsFocused(false);
       pressedKeysRef.current.clear();
     };
 
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    window.addEventListener("focus", handleFocus);
     window.addEventListener("blur", handleBlur);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
-      window.removeEventListener("focus", handleFocus);
       window.removeEventListener("blur", handleBlur);
     };
   }, []);
@@ -188,7 +221,7 @@ export default function Home() {
       });
 
       setRemovingIndex(null);
-    }, 250);
+    }, 200);
   }
 
   function reset() {
@@ -222,7 +255,7 @@ export default function Home() {
 
   return (
     <main className="relative flex h-dvh overflow-hidden">
-      <section className="flex w-full h-full border flex-col items-center justify-center">
+      <section className="flex h-full w-full flex-col items-center justify-center border">
         <div
           ref={exportRef}
           className="flex items-center justify-center rounded-4xl px-8 py-8"
